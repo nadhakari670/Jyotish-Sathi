@@ -67,6 +67,8 @@ dialog header{position:sticky;top:0;background:var(--bg);display:flex;justify-co
 .results{margin-top:8px}.results:empty{display:none}
 dialog .primary{margin-top:20px}
 .error{color:var(--bad);font-size:14px}.error:empty{display:none}
+.planet summary{color:var(--text)}.planet summary span:not(.badge){color:var(--muted);font-size:15px}
+.reading{padding:0 16px 14px}.reading h4{font-size:13px;color:var(--muted);margin-top:10px}
 @media (min-width:700px){dialog{margin:auto;border-radius:20px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media print{.nav,.tabbar,.datebar button,.seg{display:none!important}body{background:#fff}.card,.tile{border:1px solid #ccc;break-inside:avoid}}
