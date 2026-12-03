@@ -1,0 +1,10 @@
+{
+  "name": "jyotish-saathi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx serve .",
+    "test": "node --test test/engine.test.mjs"
+  }
+}
