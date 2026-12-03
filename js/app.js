@@ -3,6 +3,7 @@ import * as V from './vedic.js';
 import { bsToAd, adToBs, bsMonthDays, BS_START, BS_END } from './bs.js';
 import { PLACES, searchLocal, searchOnline } from './places.js';
 import * as C from './content.js';
+import * as I from './interpret.js';
 import { t, pick, num, setLang, getLang, LEARN } from './i18n.js';
 
 /* ---------- state (kept only on this device) ---------- */
@@ -114,6 +115,18 @@ function uncertainty(r) {
   return `<div class="notice"><strong>${t('unsure')}</strong>${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
 }
 
+// Collapsible plain-language reading of each planet.
+function interpretation(r) {
+  const part = (key, body) => body ? `<h4>${pick(I.UI[key])}</h4><p>${body}</p>` : '';
+  const items = Object.entries(r.chart.planets).map(([name, p]) => {
+    const x = I.readPlanet(name, p, getLang(), !r.noTime);
+    const where = sign(p.sign) + (r.noTime ? '' : ' · ' + t('house', { n: num(p.house) }));
+    const warn = name === 'Moon' && r.options.moon.length > 1 ? `<p>${pick(I.UI.unsure)}</p>` : '';
+    return `<details class="planet"><summary><strong>${planet(name)}</strong> <span>${where}</span> ${x.badge ? badge(x.badge, x.tone) : ''}</summary><div class="reading">${warn}${part('stands', x.stands)}${part('style', x.style)}${part('area', x.area)}${part('strength', x.strength)}${part('tip', x.tip)}</div></details>`;
+  }).join('');
+  return card(`<details><summary>${pick(I.UI.title)}</summary><p class="pad">${pick(I.UI.intro)}</p>${r.noTime ? `<p class="pad">${pick(I.UI.daySign)}</p>` : ''}${items}</details>`);
+}
+
 function kundaliScreen() {
   const me = profile(); if (!me) return welcome();
   const r = report(me), c = r.chart, moon = c.planets.Moon;
@@ -131,6 +144,7 @@ function kundaliScreen() {
   html += card((r.noTime ? '' : row(t('lagna'), `${sign(c.asc.sign)} ${deg(c.asc.deg)}`, nak(c.asc.nak)))
     + Object.entries(c.planets).map(([name, p]) => row(`${planet(name)}${p.retro && name !== 'Rahu' && name !== 'Ketu' ? ' ' + badge(t('retro'), 'warn') : ''}`,
       `${sign(p.sign)} ${deg(p.deg)}`, `${nak(p.nak)}-${num(p.pada + 1)}${r.noTime ? '' : ' · ' + t('house', { n: num(p.house) })}`)).join(''), t('planets'));
+  html += interpretation(r);
   html += card(`<details><summary>${t('houses')}</summary>${C.HOUSE_THEMES.map((h, i) => row(t('house', { n: num(i + 1) }), pick(h))).join('')}</details>`);
   return html;
 }
