@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { meanAyanamsa, sidereal, ascendant, sunTimes, zonedToUtc, zonedParts, norm, signOf } from '../js/astro.js';
 import { panchang, dashas, gunaMilan, karanaName } from '../js/vedic.js';
 import { bsToAd, adToBs } from '../js/bs.js';
+import { chart } from '../js/astro.js';
+import { readAreas, AREAS } from '../js/lifeareas.js';
 
 const KTM = { lat: 27.7172, lon: 85.324, tz: 'Asia/Kathmandu' };
 const hm = t => { const p = zonedParts(t, KTM.tz); return p.h * 60 + p.min; };
@@ -65,4 +67,21 @@ test('Same-animal and swapped Yoni scores are consistent', () => {
     assert.equal(yoni(a, a), 4);
     for (let b = 0; b < 27; b++) assert.equal(yoni(a, b), yoni(b, a), `${a}/${b}`);
   }
+});
+
+test('Life areas produce complete text in both languages for many charts', () => {
+  const seen = new Set();
+  for (let k = 0; k < 300; k++) {
+    const c = chart(new Date(Date.UTC(1960, 0, 1) + k * 97 * 864e5), 27.7, 85.3);
+    for (const noTime of [false, true]) for (const lang of ['en', 'ne']) {
+      const out = readAreas(c, noTime, lang, { maha: 'Saturn', antar: 'Venus' });
+      assert.equal(out.length, AREAS.length);
+      for (const a of out) {
+        assert.ok(a.flav && a.lines.length >= 3 && a.period.length === 2 && a.tips.length === 3, a.key);
+        assert.ok(!/undefined|NaN/.test(JSON.stringify(a)), a.key);
+        seen.add(a.level);
+      }
+    }
+  }
+  assert.equal(seen.size, 4, 'all four levels appear');
 });
