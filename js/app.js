@@ -4,6 +4,7 @@ import { bsToAd, adToBs, bsMonthDays, BS_START, BS_END } from './bs.js';
 import { PLACES, searchLocal, searchOnline } from './places.js';
 import * as C from './content.js';
 import * as I from './interpret.js';
+import * as LA from './lifeareas.js';
 import { t, pick, num, setLang, getLang, LEARN } from './i18n.js';
 
 /* ---------- state (kept only on this device) ---------- */
@@ -149,6 +150,22 @@ function kundaliScreen() {
   return html;
 }
 
+// Margadarshan: detailed, collapsible reading for each area of life.
+function lifeAreas(r) {
+  const now = new Date(), moon = r.chart.planets.Moon;
+  const cur = V.dashas(moon.lon, r.utc).find(x => x.from <= now && now < x.to);
+  const sub = cur?.sub.find(x => x.from <= now && now < x.to);
+  const areas = LA.readAreas(r.chart, r.noTime, getLang(), { maha: cur?.lord, antar: sub?.lord });
+  const note = r.noTime ? pick(LA.UI.noTime) : r.options.asc.length > 1 ? pick(LA.UI.lagnaUnsure) : '';
+  const body = a => `<details class="area"><summary><strong>${a.name}</strong> ${badge(a.levelName, a.tone)}</summary><div class="reading">
+    <p>${a.levelText}</p><h4>${pick(LA.UI.covers)}</h4><p>${a.covers}</p><h4>${a.flavTitle}</h4><p>${a.flav}</p>
+    <h4>${pick(LA.UI.shows)}</h4>${a.lines.map(l => `<p>${l}</p>`).join('')}
+    ${a.period.length ? `<h4>${pick(LA.UI.period)}</h4>${a.period.map(l => `<p>${l}</p>`).join('')}` : ''}
+    <h4>${pick(LA.UI.advice)}</h4><ul>${a.tips.map(x => `<li>${x}</li>`).join('')}</ul>
+    ${a.key === 'health' ? `<p class="foot">${pick(LA.UI.health)}</p>` : ''}</div></details>`;
+  return card(`<p class="pad">${pick(LA.UI.intro)}</p>${note ? `<p class="pad warn-text">${note}</p>` : ''}${areas.map(body).join('')}`, pick(LA.UI.title), pick(LA.UI.end));
+}
+
 function guideScreen() {
   const me = profile(); if (!me) return welcome();
   const r = report(me), c = r.chart, moon = c.planets.Moon, now = new Date();
@@ -156,6 +173,7 @@ function guideScreen() {
   const text = (title, body) => `<div class="para"><h3>${title}</h3><p>${body}</p></div>`;
   html += card(text(`${t('byMoon')} · ${sign(moon.sign)}`, pick(C.SIGN_TRAITS[moon.sign])) + (r.noTime ? '' : text(`${t('byLagna')} · ${sign(c.asc.sign)}`, pick(C.SIGN_TRAITS[c.asc.sign]))), t('nature'));
 
+  html += lifeAreas(r);
   const all = V.dashas(moon.lon, r.utc);
   const cur = all.find(x => x.from <= now && now < x.to);
   if (cur) {
